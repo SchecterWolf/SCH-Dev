@@ -41,6 +41,8 @@ ARY_APT_BINS=(
     "gdb"
     "htop"
     "nmap"
+    "python3-venv"
+    "virtualenv"
     "screen"
     "terminator"
     "valgrind"
@@ -77,9 +79,6 @@ $SUDO apt autoremove
 
 # snap installs
 $SUDO snap install "${ARY_SNAP_BINS[@]}"
-
-# Python deps
-pip install virtualenv
 
 # Install nodejs
 if [ "$(command -v node)" == "" ]; then
