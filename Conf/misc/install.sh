@@ -39,10 +39,10 @@ fi
 if [ ! -f "$HOME/.gitconfig" ]; then
     echo "Installing git config"
 
-    # Configure ssh key for signing
-    local _ssh_public=$(echo "$HOME/.ssh/id_ed25519.pub" | sed 's/\//\\\//g')
-    sed -i "s/__SSH_PUBLIC__/$_ssh_public/g" $(dirname $0)/git/.gitconfig
+    cp "$(dirname "$0")/git/.gitconfig" "$HOME/.gitconfig" || exit 1
 
-    /usr/bin/ln "$(dirname $0)/git/.gitconfig" "$HOME/.gitconfig"
+    # Configure the signing key only in the installed copy.
+    _ssh_public=$(printf '%s' "$HOME/.ssh/id_ed25519.pub" | sed 's/[\\&|]/\\&/g')
+    sed -i "s|__SSH_PUBLIC__|$_ssh_public|g" "$HOME/.gitconfig"
 fi
 

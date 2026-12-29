@@ -35,13 +35,14 @@ ARY_APT_BINS=(
     "ansible"
     "build-essential"
     "cppcheck"
-    "docker"
     "git"
     "git-gui"
     "gitk"
     "gdb"
     "htop"
     "nmap"
+    "python3-venv"
+    "virtualenv"
     "screen"
     "terminator"
     "valgrind"
@@ -54,8 +55,20 @@ ARY_SNAP_BINS=(
     "postman"
 )
 
-# PPA repos (assumed trusted)
-sudo add-apt-repository ppa:jonathonf/vim
+. /etc/os-release
+if [[ "$ID" == ubuntu && "$VERSION_ID" == 26.04 ]]; then
+    # An unavailable package aborts the entire APT transaction, including Vim.
+    ARY_APT_BINS+=(docker.io docker-cli curl)
+
+    # Use Ubuntu's Vim. Disable the unsupported PPA left by earlier runs.
+    vim_ppa=/etc/apt/sources.list.d/jonathonf-ubuntu-vim-resolute.sources
+    if [[ -f "$vim_ppa" ]]; then
+        "$SUDO" mv -n "$vim_ppa" "$vim_ppa.disabled" || exit 1
+    fi
+else
+    ARY_APT_BINS+=(docker)
+    sudo add-apt-repository ppa:jonathonf/vim
+fi
 sudo apt-add-repository ppa:git-core/ppa
 
 # apt installs
@@ -66,9 +79,6 @@ $SUDO apt autoremove
 
 # snap installs
 $SUDO snap install "${ARY_SNAP_BINS[@]}"
-
-# Python deps
-pip install virtualenv
 
 # Install nodejs
 if [ "$(command -v node)" == "" ]; then

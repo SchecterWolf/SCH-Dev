@@ -140,7 +140,9 @@ nnoremap <C-S-l> $
 "inoremap <expr> j pumvisible() ? "\<C-N>" : "j"
 "inoremap <expr> k pumvisible() ? "\<C-P>" : "k"
 
-source $HOME/.vimrc_project
+if filereadable(expand('~/.vimrc_project'))
+    source $HOME/.vimrc_project
+endif
 
 " ------------------------------------------------------
 " -------------------- COC Settings --------------------
