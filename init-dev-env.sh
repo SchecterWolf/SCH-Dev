@@ -10,6 +10,7 @@ Usage: $(basename "$0") [options]
 options:
     -c      Install config files only
     -d      Install deps only
+    -t      Install Tools only
     -h      Show help
 
 EOF
@@ -18,10 +19,12 @@ exit 1
 
 INST_CONF="Conf"
 INST_DEPS="Deps"
+INST_TOOLS="Tools"
 # NOTE: Order matters
 ARY_INSTALL_DIRS=(
     $INST_DEPS
     $INST_CONF
+    $INST_TOOLS
 )
 
 POSITIONAL_PARAMS=""
@@ -33,6 +36,10 @@ while (( "$#" )); do
             ;;
         -d)
             ARY_INSTALL_DIRS=($INST_DEPS)
+            shift
+            ;;
+        -t)
+            ARY_INSTALL_DIRS=($INST_TOOLS)
             shift
             ;;
 		--help|-*|--*=) # unsupported flags
