@@ -55,19 +55,24 @@ while (( "$#" )); do
 done
 eval set -- "$POSITIONAL_PARAMS"
 
+if ! command -v vim >/dev/null; then
+    echo "Full Vim is missing. Install the vim package before configuring plugins." >&2
+    exit 1
+fi
+
 # Install conf files to default system location
 echo "Installing VIM source config"
 cp -p $VIM_CONF_DIR/vimrc $HOME/.vimrc
 
 # Install vim-plug
-if [ ! -d $VIM_HOME/autoload/plug.vim ]; then
+if [[ ! -s "$VIM_HOME/autoload/plug.vim" ]]; then
     echo -e "Installing vim-plug plugin manager..."
-    curl -fLo $VIM_HOME/autoload/plug.vim --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+    curl -fLo "$VIM_HOME/autoload/plug.vim" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim || exit 1
 fi
 
 # vim-plug to install plugins
 echo -e "Installing VIM ${COLOR_GREEN}plugins${COLOR_NONE}..."
-vim +PlugInstall +qall
+vim +'PlugInstall --sync' +qall || exit 1
 
 # coc install extensions
 echo -e "Installing VIM ${COLOR_GREEN}coc extensions${COLOR_NONE}..."
