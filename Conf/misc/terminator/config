@@ -5,6 +5,7 @@
   go_left = <Primary>h
   go_right = <Primary>l
   layout_launcher = None
+  preferences_keybindings = None
 [profiles]
   [[default]]
     cursor_color = "#aaaaaa"
