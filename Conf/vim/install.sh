@@ -38,7 +38,6 @@ VIM_CONF_DIR=$(dirname $0)
 VIM_HOME="$HOME/.vim"
 
 COLOR_GREEN='\033[0;32m'
-COLOR_BLUE='\033[0;34m'
 COLOR_NONE='\033[0m'
 
 POSITIONAL_PARAMS=""
@@ -57,6 +56,16 @@ eval set -- "$POSITIONAL_PARAMS"
 
 if ! command -v vim >/dev/null; then
     echo "Full Vim is missing. Install the vim package before configuring plugins." >&2
+    exit 1
+fi
+
+# Ubuntu can install Node.js without npm, which CocInstall requires.
+if ! command -v npm >/dev/null; then
+    echo "Installing npm for CoC extensions..."
+    sudo apt-get install -y npm || exit 1
+fi
+if ! node --version || ! npm --version; then
+    echo "CoC requires working node and npm commands." >&2
     exit 1
 fi
 
@@ -88,22 +97,53 @@ ARY_COC_EXT=(
     "coc-snippets"
     "coc-spell-checker"
 )
-for _ext in ${ARY_COC_EXT[@]}; do
-    echo -e "\t${COLOR_BLUE}$_ext${COLOR_NONE}"
-    vim -c "CocInstall -sync $_ext|q" &> /dev/null
+vim -c "CocInstall -sync ${ARY_COC_EXT[*]}" -c 'qall!' &> /dev/null || exit 1
+
+# CoC can report individual failures without returning a Vim error.
+coc_home="${XDG_CONFIG_HOME:-$HOME/.config}/coc"
+for _ext in "${ARY_COC_EXT[@]}"; do
+    if [[ ! -s "$coc_home/extensions/node_modules/$_ext/package.json" ]]; then
+        echo "CoC extension missing: $_ext. Run :CocInstall $_ext in Vim for details." >&2
+        exit 1
+    fi
 done
+# Install settings first so we don't overwrite the path saved by coc-clangd.
+cp "$VIM_CONF_DIR/coc-settings.json" "$VIM_HOME" || exit 1
+
+# An unnamed C++ buffer activates coc-clangd. Wait for command registration
+# after VimEnter, then use a synchronous request instead of :CocCommand.
+echo -e "Installing ${COLOR_GREEN}clangd${COLOR_NONE}..."
+if ! timeout --foreground --kill-after=5s 5m vim -n -i NONE -c 'setfiletype cpp' -c '
+function! InstallClangd(timer)
+    if !get(g:, "coc_service_initialized", 0)
+        return
+    endif
+    try
+        if index(map(CocAction("commands"), "v:val.id"), "clangd.install") < 0
+            return
+        endif
+        call timer_stop(a:timer)
+        call CocAction("runCommand", "clangd.install")
+        qall!
+    catch
+        echom v:exception
+        cquit
+    endtry
+endfunction
+call timer_start(100, "InstallClangd", {"repeat": -1})'; then
+    echo "CoC clangd installation failed or timed out." >&2
+    exit 1
+fi
+
+# coc-clangd reports download errors in Vim without throwing an exception.
+clangd_bin=$(node -p 'require(process.argv[1])["clangd.path"] || ""' "$VIM_HOME/coc-settings.json") || exit 1
+clangd_bin=${clangd_bin/#\~\//$HOME/}
+if [[ -z "$clangd_bin" ]] || ! "$clangd_bin" --version; then
+    echo "Could not verify the clangd installation." >&2
+    exit 1
+fi
 echo "Finished!"
 
-# TODO Can't seem to get this to work unless I manually open a cpp file with vim and
-#      issue the CocCommand
-# Installing coc-clangd clang path
-#echo -e "Installing ${COLOR_GREEN}clangd${COLOR_NONE}..."
-#vim -c ":sleep 5|CocCommand clangd.install" file.cpp &> /dev/null
-#echo "Finished!"
-
-# coc settings
-cp $VIM_CONF_DIR/coc-settings.json $VIM_HOME
-
 # Install my custom ultisnips
-cp -r $VIM_CONF_DIR/ultisnips $HOME/.config/coc
+cp -r "$VIM_CONF_DIR/ultisnips" "$coc_home"
 
